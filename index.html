@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GERTRUDE — Community Arcade</title>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#151010;--line:#542020;--red:#ff3434;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#260909 0,#080808 48%);color:#f5f5f5;font:16px/1.5 system-ui, sans-serif}
+header{padding:26px max(20px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:900;letter-spacing:3px;color:#fff}.logo span{color:var(--red)}
+nav{display:flex;gap:10px;flex-wrap:wrap}button,.button{background:#261010;color:#fff;border:1px solid #803030;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer}button:hover,.button:hover{background:#451414;border-color:var(--red)}
+main{max-width:1100px;margin:auto;padding:34px 20px}.hero{padding:30px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,#1c0b0b,#111);margin-bottom:26px}
+h1{font-size:clamp(30px,6vw,54px);line-height:1.05;margin:0 0 12px}.red{color:var(--red)}p{color:var(--muted);margin:8px 0 18px}
+.tools{display:flex;gap:12px;flex-wrap:wrap}.search{flex:1;min-width:190px;background:#0d0d0d;border:1px solid #513030;color:white;border-radius:10px;padding:12px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:145px;display:flex;flex-direction:column}
+.card h3{margin:0 0 5px}.card p{font-size:14px;flex:1;margin:0 0 14px}.tag{font-size:11px;color:#ff9a9a;letter-spacing:1px}
+.empty{border:1px dashed #633030;border-radius:14px;padding:28px;text-align:center;color:var(--muted);grid-column:1/-1}
+dialog{background:#120d0d;color:white;border:1px solid var(--red);border-radius:16px;width:min(720px,94vw);padding:20px}
+dialog::backdrop{background:#000c}.close{float:right}.preview{width:100%;height:420px;background:white;border:0;border-radius:8px}
+label{display:block;margin:12px 0 5px;color:#ddd}input,textarea{width:100%;padding:11px;border-radius:9px;border:1px solid #583030;background:#090909;color:white}small{color:var(--muted)}
+footer{max-width:1100px;margin:auto;padding:20px;color:#777;border-top:1px solid #281717;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="logo">GERTRUDE<span>.</span></div><nav><button onclick="document.querySelector('#games').scrollIntoView({behavior:'smooth'})">Browse games</button><button onclick="uploadDialog.showModal()">＋ Upload a game</button></nav></header>
+<main>
+<section class="hero">
+ <div class="tag">COMMUNITY ARCADE</div>
+ <h1>PLAY WHAT THE<br><span class="red">COMMUNITY BUILDS.</span></h1>
+ <p>Discover small games made by players. Upload an HTML game and share it with the community.</p>
+ <div class="tools"><input id="search" class="search" placeholder="Search games…" oninput="renderGames()"><button onclick="uploadDialog.showModal()">Upload your game</button></div>
+</section>
+<div class="section-head" id="games"><h2>Community games</h2><small id="gameCount">0 games</small></div>
+<section class="grid" id="gameGrid"><div class="empty">No games uploaded yet. Be the first to add one.</div></section>
+</main>
+<footer>GERTRUDE is a community demo. Only upload HTML games you own or have permission to share. Uploaded files stay in this browser demo and are not published online.</footer>
+
+<dialog id="uploadDialog">
+ <button class="close" onclick="uploadDialog.close()">Close</button>
+ <h2>Upload a game</h2><p>Add a standalone HTML game file. It will appear in this browser's game list.</p>
+ <form id="uploadForm">
+  <label for="gameName">Game title</label><input id="gameName" required maxlength="50" placeholder="My awesome game">
+  <label for="gameDesc">Description</label><textarea id="gameDesc" maxlength="180" rows="2" placeholder="What's your game about?"></textarea>
+  <label for="gameFile">HTML file</label><input id="gameFile" type="file" accept=".html,.htm,text/html" required>
+  <small>For this prototype, games are stored only in this browser session. Don't upload private files.</small>
+  <p><button type="submit">Add game</button></p>
+ </form>
+</dialog>
+<dialog id="playDialog">
+ <button class="close" onclick="closeGame()">Close game</button>
+ <h2 id="playingTitle">Game</h2><iframe class="preview" id="gameFrame" sandbox="allow-scripts allow-pointer-lock" title="Game preview"></iframe>
+ <p><small>Game preview runs in a restricted frame.</small></p>
+</dialog>
+<script>
+const games=[];
+const uploadDialog=document.getElementById('uploadDialog');
+const playDialog=document.getElementById('playDialog');
+function renderGames(){
+ const q=document.getElementById('search').value.toLowerCase();
+ const shown=games.filter(g=>(g.name+' '+g.desc).toLowerCase().includes(q));
+ document.getElementById('gameCount').textContent=shown.length+' game'+(shown.length===1?'':'s');
+ const grid=document.getElementById('gameGrid');grid.replaceChildren();
+ if(!shown.length){const e=document.createElement('div');e.className='empty';e.textContent=games.length?'No games match that search.':'No games uploaded yet. Be the first to add one.';grid.append(e);return;}
+ shown.forEach(g=>{
+  const card=document.createElement('article');card.className='card';
+  const tag=document.createElement('div');tag.className='tag';tag.textContent='HTML GAME';
+  const title=document.createElement('h3');title.textContent=g.name;
+  const desc=document.createElement('p');desc.textContent=g.desc||'No description provided.';
+  const btn=document.createElement('button');btn.textContent='Play game';btn.onclick=()=>playGame(g);
+  card.append(tag,title,desc,btn);grid.append(card);
+ });
+}
+document.getElementById('uploadForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const file=document.getElementById('gameFile').files[0];
+ if(!file)return;
+ if(!/\.html?$/i.test(file.name)){alert('Please choose an .html file.');return;}
+ const content=await file.text();
+ if(content.length>2_000_000){alert('This demo supports HTML files up to 2 MB.');return;}
+ games.push({name:document.getElementById('gameName').value.trim(),desc:document.getElementById('gameDesc').value.trim(),content});
+ e.target.reset();uploadDialog.close();renderGames();
+});
+function playGame(g){
+ document.getElementById('playingTitle').textContent=g.name;
+ document.getElementById('gameFrame').srcdoc=g.content;
+ playDialog.showModal();
+}
+function closeGame(){document.getElementById('gameFrame').srcdoc='';playDialog.close();}
+renderGames();
+</script>
+</body>
+</html>
